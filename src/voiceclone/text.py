@@ -28,11 +28,15 @@ KANNADA_BLOCK = 0x0C80
 BRAHMIC_BLOCKS = (0x0900, 0x0980, 0x0A00, 0x0A80, 0x0B00, 0x0B80, 0x0C00, 0x0D00)
 NUKTA_OFFSET = 0x3C
 # Letters with no Kannada letter at the same offset: Devanagari candra vowels, Tamil and
-# Malayalam ன and ழ, Malayalam chillu letters (consonant + virama), Bengali khanda ta
+# Malayalam ன and ழ, Malayalam chillu letters (consonant + virama), Bengali khanda ta,
+# Gurmukhi tippi (a nasal, like anusvara), Assamese ra and wa, Odia wa
 EXCEPTIONS = {"\u090D": "ಎ", "\u0911": "ಒ", "\u0945": "ೆ", "\u0949": "ೊ",
               "\u0BA9": "ನ", "\u0D29": "ನ", "\u0BB4": "ೞ", "\u0D34": "ೞ",
               "\u0D7A": "ಣ್", "\u0D7B": "ನ್", "\u0D7C": "ರ್", "\u0D7D": "ಲ್", "\u0D7E": "ಳ್", "\u0D7F": "ಕ್",
-              "\u09CE": "ತ್"}
+              "\u09CE": "ತ್", "\u0A70": "ಂ", "\u09F0": "ರ", "\u09F1": "ವ", "\u0B71": "ವ"}
+# Gurmukhi addak doubles the consonant after it (ਪੱਕਾ is pakkaa): spell it as that
+# consonant + virama, so it lands on a Kannada conjunct
+ADDAK = re.compile("\u0A71([\u0A15-\u0A39]\u0A3C?)")
 
 
 def _decompose_nukta(ch: str) -> str:
@@ -52,7 +56,8 @@ def _decompose_nukta(ch: str) -> str:
 def to_kannada_script(text: str) -> str:
     """Re-encode any parallel-block Brahmic script as Kannada; other characters unchanged."""
     out = []
-    for ch in "".join(_decompose_nukta(c) for c in text):
+    text = ADDAK.sub("\\1\u0A4D\\1", "".join(_decompose_nukta(c) for c in text))
+    for ch in text:
         if ch in EXCEPTIONS:
             out.append(EXCEPTIONS[ch]); continue
         c = ord(ch)

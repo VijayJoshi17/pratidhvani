@@ -65,6 +65,8 @@ MULTI = {
     "Bengali": ("নমস্কার", "namaskaara"),
     "Gujarati": ("નમસ્તે", "namastee"),
     "Gurmukhi": ("ਸਤ", "sata"),
+    "Odia": ("ନମସ୍କାର", "namaskaara"),
+    "Assamese": ("নমস্কাৰ", "namaskaara"),
 }
 
 
@@ -90,6 +92,10 @@ def test_nukta_letters_and_candra_vowels():
     ("என்ன", "enna"), ("மழை", "malai"),                       # Tamil ன and ழ have no Kannada twin
     ("അവൻ", "avan"), ("അവൾ", "aval"), ("അവർ", "avar"),       # Malayalam chillu letters
     ("കൽ", "kal"), ("മഴ", "mala"), ("অকস্মাৎ", "akasmaat"),     # Malayalam ഴ, Bengali khanda ta
+    ("ਪੰਜਾਬ", "pamjaaba"), ("ਸਿੰਘ", "simgha"),                  # Gurmukhi tippi, like anusvara
+    ("ਪੱਕਾ", "pakkaa"), ("ਸੱਚ", "sachcha"),                     # Gurmukhi addak doubles the next consonant
+    ("ৰাম", "raama"), ("ৱাৰ", "vaara"),                         # Assamese ra and wa
+    ("ୱା", "vaa"),                                              # Odia wa
 ])
 def test_letters_without_a_kannada_twin_are_kept(word, roman):
     assert translit(word) == roman
@@ -97,6 +103,11 @@ def test_letters_without_a_kannada_twin_are_kept(word, roman):
 
 def test_syllables_count_letters_without_a_kannada_twin():
     assert syllables("என்ன") == 2
+    assert syllables("ৰাম") == 2 and syllables("ਪੱਕਾ") == 2
+
+
+def test_addak_without_a_following_consonant_is_dropped():
+    assert translit("ਪੱ") == "pa"
 
 
 def test_kannada_unchanged_by_script_mapping():
