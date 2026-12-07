@@ -6,7 +6,7 @@ from pathlib import Path
 from voiceclone.audio import TTS_SR, load_wav, write_wav
 from voiceclone.jsonl import write_json
 from voiceclone.svara.tokens import EOS, PAD, build_prompt, token_budget
-from voiceclone.text import syllables
+from voiceclone.text import split_sentences, syllables
 from voiceclone.watermark import Watermark
 
 DEFAULT_MODEL = "kenpath/svara-tts-voiceclone-beta"
@@ -71,14 +71,39 @@ class Synthesizer:
         return self.watermark.embed(self.codec.decode(new), TTS_SR), len(new)
 
 
+def fits_one_take(text: str, p: GenParams = GenParams()) -> bool:
+    """Whether the take's length cap (see `token_budget`) leaves room for all of `text`.
+
+    Text whose syllables cannot be counted has no estimate, so it counts as fitting.
+    """
+    return syllables(text) / p.min_sps + 1.5 <= p.max_sec
+
+
+def split_long_lines(lines: list[str], p: GenParams = GenParams()) -> list[str]:
+    """One take per line, except a line too long for one take, which becomes one per sentence.
+
+    A single sentence longer than the cap stays whole and is still cut at `max_sec`.
+    """
+    takes = []
+    for line in lines:
+        takes += [line] if fits_one_take(line, p) else (split_sentences(line) or [line])
+    return takes
+
+
 def synthesize_to_dir(synth: Synthesizer, sentences: list[str], ref_wav, ref_text, out_dir,
                       seed: int = 0, p: GenParams = GenParams(), log=print) -> Path:
-    """Write sample_XX.wav per sentence plus log.json {file,text,seconds,gen_time}."""
+    """Write sample_XX.wav per take plus log.json {file,text,seconds,gen_time}.
+
+    A sentence is one take; a line too long for one take is split into its sentences first.
+    """
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    takes = split_long_lines(sentences, p)
+    if len(takes) > len(sentences):
+        log(f"split {len(sentences)} lines into {len(takes)} takes at sentence ends, to fit the {p.max_sec:.0f} s cap")
     ref_tokens = synth.reference(ref_wav)
     log(f"reference: {len(ref_tokens)//7} frames ({len(ref_tokens)/7/12:.1f}s), {len(ref_tokens)} tokens")
     rows = []
-    for i, text in enumerate(sentences):
+    for i, text in enumerate(takes):
         t0 = time.time()
         wav, n = synth.generate(text, ref_tokens, ref_text, seed=seed + i, p=p)
         path = out / f"sample_{i:02d}.wav"

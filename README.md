@@ -238,7 +238,9 @@ voiceclone synth --lora models/lora \
 
 Each sentence takes about 30 to 75 seconds on the same laptop. The output is
 `outputs/lora/sample_XX.wav` plus `log.json`. Use `--text "..."` for a
-single sentence.
+single sentence. A line too long for one take (`--max-sec`, 20 s by default)
+is split at sentence ends (`.` `?` `!` `।` `॥`) into one sample per sentence;
+`log.json` gives each sample's text.
 
 **6. Tidy and measure.**
 
